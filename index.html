@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>arckhe-dublagem-compasso — ARCKHÉ AI</title>
+<link rel="icon" href="https://linnoff88-dev.github.io/arckhe-dublagem-compasso/capa/favicon.ico" type="image/x-icon">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Sora,'Segoe UI',system-ui,sans-serif;background:#0a0a14;color:#e8e6e0;min-height:100vh;line-height:1.6}
+.hero{background:radial-gradient(ellipse at 30% 20%,#1a1a2e 0%,#0a0a14 70%);padding:3rem 1.5rem;text-align:center;border-bottom:1px solid #26263a}
+.hero h1{font-size:2.3rem;background:linear-gradient(135deg,#6C67BD,#697B93);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{color:#AA85B1;margin:1rem auto;max-width:700px}
+.nav{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap;padding:1rem}
+.nav a{color:#697B93;text-decoration:none;padding:.5rem 1rem;border:1px solid #26263a;border-radius:8px}
+.nav a:hover{border-color:#6C67BD;color:#6C67BD}
+.wrap{max-width:860px;margin:0 auto;padding:2rem 1.5rem}
+.wrap h2{color:#6C67BD;font-size:1.3rem;margin:1.8rem 0 .8rem;border-bottom:1px solid #26263a;padding-bottom:.4rem}
+.wrap h3{color:#AA85B1;font-size:1.05rem;margin:1rem 0 .5rem}
+.wrap p{margin:.8rem 0}
+.wrap strong{color:#AA85B1}
+.wrap a{color:#697B93}
+.wrap ul,.wrap ol{margin:.8rem 0 .8rem 1.3rem}
+.wrap li{margin:.4rem 0}
+pre{background:#14141f;border:1px solid #26263a;border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0;font-size:.85rem;color:#d8b4fe}
+code{background:#1a1a2e;padding:.1rem .3rem;border-radius:4px;color:#AA85B1;font-size:.9em}
+table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.88rem}
+th{background:#14141f;color:#6C67BD;text-align:left;padding:.6rem;border:1px solid #26263a}
+td{padding:.6rem;border:1px solid #26263a;color:#c7c2d0}
+img{max-width:100%;height:auto;border-radius:8px;margin:1rem 0}
+.rodape{text-align:center;padding:2rem;color:#6b6880;font-size:.85rem}
+.rodape a{color:#697B93}
+</style>
+</head>
+<body>
+<div class="hero"><h1>arckhe-dublagem-compasso</h1><p>Dubla um vídeo de personagem falando (gerado no Kling, Veo, Seedance…) com uma voz clonada local (chatterbox), alinhando cada pedaço da fala nas batidas da boca — o &quot;compasso&quot; — em vez de só colar uma narração por cima.</p></div>
+<div class="nav"><a href="https://linnoff88-dev.github.io/arckhe-dublagem-compasso/">Início</a><a href="https://linnoff88-dev.github.io/arckhe-dublagem-compasso/guia/">Guia</a></div>
+<div class="wrap">
+<p><a href="capa/capa.png">![arckhe-dublagem-compasso — ARCKHÉ AI</a>](https://linnoff88-dev.github.io/arckhe-dublagem-compasso/)</p>
+<h1>dublagem-compasso</h1>
+<p>Dubla um vídeo de <strong>personagem falando</strong> (gerado no Kling, Veo, Seedance…) com uma <strong>voz clonada local</strong> (chatterbox), alinhando cada pedaço da fala nas <strong>batidas da boca</strong> — o "compasso" — em vez de só colar uma narração por cima.</p>
+<h2>O problema que resolve</h2>
+<p>Geradores de vídeo com IA falam idiomas não-ingleses com pronúncia ruim (PT-BR sai com sotaque e palavras trocadas), e <strong>não aceitam áudio de entrada</strong> — não dá pra mandar sua voz. Trocar o áudio por uma narração TTS comum quebra o sincronismo: boca abrindo sem som, fala atravessando pausas.</p>
+<h2>O método (validado em produção, 2026-07)</h2>
+<p>1. <strong>O áudio original é a régua de tempo.</strong> Gere o vídeo com o prompt inteiro no idioma alvo + a fala entre aspas + áudio nativo ligado — mesmo ruim, ele faz a boca articular as frases certas nos tempos certos.</p>
+<p>2. <strong>Transcrição com timestamps de palavra</strong> (faster-whisper) → blocos de fala separados por silêncio = o compasso da boca.</p>
+<p>3. <strong>Alinhamento do texto correto aos blocos</strong> (difflib — mesma língua e mesma fala garantem alta correspondência).</p>
+<p>4. <strong>TTS multi-tomada por bloco</strong> (chatterbox + voz clonada): gera N tomadas e escolhe a que cabe <strong>natural</strong> na janela (ajuste fino ≤ ±20%; não coube = outra tomada, nunca esticão).</p>
+<p>5. <strong>Montagem nos offsets exatos</strong> + troca do áudio (vídeo intacto, <code>-c:v copy</code>).</p>
+<p>6. <strong>Verificação automática</strong>: energia de fala presente do início ao fim de cada janela — *boca aberta sem som* é o defeito nº 1 e o script falha alto se detectar.</p>
+<h2>Uso</h2>
+<pre>
+conda run -n chatterbox python3 dublar.py \
+  --video clip.mp4 \
+  --texto &quot;Não adianta ficar só assistindo. Você precisa praticar.&quot; \
+  --ref ~/vozes/minha-voz.wav \
+  --out clip-dublado.mp4 \
+  --cauda 2          # opcional: congela o último frame por 2s (evita final duro)
+</pre>
+<p>Opções úteis:</p>
+<ul>
+<li><code>--takes 6</code> — tomadas por bloco (mais tomadas = melhor encaixe, mais GPU)</li>
+<li><code>--gap 0.30</code> — silêncio (s) que separa blocos de fala</li>
+<li><code>--lang pt</code> — idioma da transcrição e do TTS</li>
+<li><code>--texto-file roteiro.txt</code> — texto vindo de arquivo</li>
+</ul>
+<h2>Dicas de calibragem</h2>
+<ul>
+<li>Se um bloco da boca é <strong>lento</strong> demais pro texto (fala pausada no original), escreva o texto com <strong>reticências</strong> ("ler... testar... errar...") — o TTS reproduz o ritmo pausado.</li>
+<li>A referência de voz: WAV 24kHz mono, ~10s de fala limpa (o chatterbox usa só os primeiros 10s).</li>
+<li>Close extremo de boca exige lip-sync por fonema (ex.: HeyGen); este método alinha por batida de frase/pedaço — excelente pra plano médio, aceitável em close.</li>
+</ul>
+<h2>Requisitos</h2>
+<ul>
+<li>env conda <code>chatterbox</code> com <code>chatterbox-tts</code> e <code>faster-whisper</code></li>
+<li><code>ffmpeg</code> no PATH</li>
+<li>GPU ajuda (TTS); a transcrição roda em CPU</li>
+</ul>
+<h2>Origem</h2>
+<p>Método desenvolvido e validado no projeto <a href="https://github.com/linnoff88-dev/klingaimcp">klingaimcp</a> (avatar falante do Kling dublado em PT-BR com voz clonada).</p>
+</div>
+<div class="rodape">ARCKHÉ AI · <a href="https://github.com/linnoff88-dev/arckhe-dublagem-compasso">arckhe-dublagem-compasso</a></div>
+</body>
+</html>
