@@ -48,4 +48,4 @@ Opções úteis:
 
 ## Origem
 
-Método desenvolvido e validado no projeto [klingaimcp](https://github.com/linnoff88-dev/klingaimcp) (avatar falante do Kling dublado em PT-BR com voz clonada).
+Método desenvolvido e validado no projeto [klingaimcp](https://github.com/linnoff88-dev/arckhe-klingaimcp) (avatar falante do Kling dublado em PT-BR com voz clonada).

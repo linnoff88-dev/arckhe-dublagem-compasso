@@ -1,84 +1,80 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>arckhe-dublagem-compasso — ARCKHÉ AI</title>
-<link rel="icon" href="https://linnoff88-dev.github.io/arckhe-dublagem-compasso/capa/favicon.ico" type="image/x-icon">
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Sora,'Segoe UI',system-ui,sans-serif;background:#0a0a14;color:#e8e6e0;min-height:100vh;line-height:1.6}
-.hero{background:radial-gradient(ellipse at 30% 20%,#1a1a2e 0%,#0a0a14 70%);padding:3rem 1.5rem;text-align:center;border-bottom:1px solid #26263a}
-.hero h1{font-size:2.3rem;background:linear-gradient(135deg,#6C67BD,#697B93);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.hero p{color:#AA85B1;margin:1rem auto;max-width:700px}
-.nav{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap;padding:1rem}
-.nav a{color:#697B93;text-decoration:none;padding:.5rem 1rem;border:1px solid #26263a;border-radius:8px}
-.nav a:hover{border-color:#6C67BD;color:#6C67BD}
-.wrap{max-width:860px;margin:0 auto;padding:2rem 1.5rem}
-.wrap h2{color:#6C67BD;font-size:1.3rem;margin:1.8rem 0 .8rem;border-bottom:1px solid #26263a;padding-bottom:.4rem}
-.wrap h3{color:#AA85B1;font-size:1.05rem;margin:1rem 0 .5rem}
-.wrap p{margin:.8rem 0}
-.wrap strong{color:#AA85B1}
-.wrap a{color:#697B93}
-.wrap ul,.wrap ol{margin:.8rem 0 .8rem 1.3rem}
-.wrap li{margin:.4rem 0}
-pre{background:#14141f;border:1px solid #26263a;border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0;font-size:.85rem;color:#d8b4fe}
-code{background:#1a1a2e;padding:.1rem .3rem;border-radius:4px;color:#AA85B1;font-size:.9em}
-table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.88rem}
-th{background:#14141f;color:#6C67BD;text-align:left;padding:.6rem;border:1px solid #26263a}
-td{padding:.6rem;border:1px solid #26263a;color:#c7c2d0}
-img{max-width:100%;height:auto;border-radius:8px;margin:1rem 0}
-.rodape{text-align:center;padding:2rem;color:#6b6880;font-size:.85rem}
-.rodape a{color:#697B93}
-</style>
-</head>
-<body>
-<div class="hero"><h1>arckhe-dublagem-compasso</h1><p>Dubla um vídeo de personagem falando (gerado no Kling, Veo, Seedance…) com uma voz clonada local (chatterbox), alinhando cada pedaço da fala nas batidas da boca — o &quot;compasso&quot; — em vez de só colar uma narração por cima.</p></div>
-<div class="nav"><a href="https://linnoff88-dev.github.io/arckhe-dublagem-compasso/">Início</a><a href="https://linnoff88-dev.github.io/arckhe-dublagem-compasso/guia/">Guia</a></div>
-<div class="wrap">
-<p><a href="capa/capa.png">![arckhe-dublagem-compasso — ARCKHÉ AI</a>](https://linnoff88-dev.github.io/arckhe-dublagem-compasso/)</p>
-<h1>dublagem-compasso</h1>
-<p>Dubla um vídeo de <strong>personagem falando</strong> (gerado no Kling, Veo, Seedance…) com uma <strong>voz clonada local</strong> (chatterbox), alinhando cada pedaço da fala nas <strong>batidas da boca</strong> — o "compasso" — em vez de só colar uma narração por cima.</p>
-<h2>O problema que resolve</h2>
-<p>Geradores de vídeo com IA falam idiomas não-ingleses com pronúncia ruim (PT-BR sai com sotaque e palavras trocadas), e <strong>não aceitam áudio de entrada</strong> — não dá pra mandar sua voz. Trocar o áudio por uma narração TTS comum quebra o sincronismo: boca abrindo sem som, fala atravessando pausas.</p>
-<h2>O método (validado em produção, 2026-07)</h2>
-<p>1. <strong>O áudio original é a régua de tempo.</strong> Gere o vídeo com o prompt inteiro no idioma alvo + a fala entre aspas + áudio nativo ligado — mesmo ruim, ele faz a boca articular as frases certas nos tempos certos.</p>
-<p>2. <strong>Transcrição com timestamps de palavra</strong> (faster-whisper) → blocos de fala separados por silêncio = o compasso da boca.</p>
-<p>3. <strong>Alinhamento do texto correto aos blocos</strong> (difflib — mesma língua e mesma fala garantem alta correspondência).</p>
-<p>4. <strong>TTS multi-tomada por bloco</strong> (chatterbox + voz clonada): gera N tomadas e escolhe a que cabe <strong>natural</strong> na janela (ajuste fino ≤ ±20%; não coube = outra tomada, nunca esticão).</p>
-<p>5. <strong>Montagem nos offsets exatos</strong> + troca do áudio (vídeo intacto, <code>-c:v copy</code>).</p>
-<p>6. <strong>Verificação automática</strong>: energia de fala presente do início ao fim de cada janela — *boca aberta sem som* é o defeito nº 1 e o script falha alto se detectar.</p>
-<h2>Uso</h2>
-<pre>
+<!DOCTYPE html> <html lang="pt-BR"> <head> <script> (function () {
+    try {
+      var html = document.documentElement;
+      var DEF = { theme: 'papel', font: 'serif', fontScale: 100, lineWidth: 66 };
+      var p = clone(DEF);
+      function clone(o) { var r = {}; for (var x in o) r[x] = o[x]; return r; }
+      try {
+        var raw = localStorage.getItem('arckhe.prefs');
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            for (var k in DEF) if (parsed[k] != null) p[k] = parsed[k];
+          }
+        }
+      } catch (e) { p = clone(DEF); }
+      var THEMES = { 'papel': { attr: 'papel', cs: 'light' }, 'sepia': { attr: 'sepia', cs: 'light' }, 'escuro': { attr: 'escuro', cs: 'dark' }, 'dark': { attr: 'escuro', cs: 'dark' } };
+      var t = THEMES[p.theme] || THEMES['papel'];
+      html.setAttribute('data-theme', t.attr);
+      html.style.colorScheme = t.cs;
+      var font = (p.font === 'sans' || p.font === 'hyperlegible') ? p.font : 'serif';
+      html.setAttribute('data-font', font);
+      var s = html.style;
+      var scale = (+p.fontScale || 100);
+      s.setProperty('--fontscale', scale + '%');
+      html.setAttribute('data-fontscale', String(scale));
+      var lw = (+p.lineWidth || 66);
+      s.setProperty('--measure', lw + 'ch');
+      html.setAttribute('data-line-width', lw <= 62 ? 'estreito' : (lw >= 70 ? 'largo' : 'medio'));
+    } catch (err) {
+      try { document.documentElement.setAttribute('data-theme', 'papel'); document.documentElement.style.colorScheme = 'light'; } catch (e) {}
+    }
+  })(); </script> <meta charset="UTF-8"> <meta name="viewport" content="width=device-width,initial-scale=1"> <title>arckhe-dublagem-compasso — ARCKHÉ AI</title> <link rel="icon" href="https://linnoff88-dev.github.io/arckhe-dublagem-compasso/capa/favicon.ico" type="image/x-icon"> <style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Sora,'Segoe UI',system-ui,sans-serif;background:#0a0a14;color:#e8e6e0;min-height:100vh;line-height:1.6}.hero{background:radial-gradient(ellipse at 30% 20%,#1a1a2e 0,#0a0a14 70%);padding:3rem 1.5rem;text-align:center;border-bottom:1px solid #26263a}.hero h1{font-size:2.3rem;background:linear-gradient(135deg,#6c67bd,#697b93);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}.hero p{color:#aa85b1;margin:1rem auto;max-width:700px}.nav{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap;padding:1rem}.nav a{color:#697b93;text-decoration:none;padding:.5rem 1rem;border:1px solid #26263a;border-radius:8px}.nav a:hover{border-color:#6c67bd;color:#6c67bd}.wrap{max-width:860px;margin:0 auto;padding:2rem 1.5rem}.wrap h2{color:#6c67bd;font-size:1.3rem;margin:1.8rem 0 .8rem;border-bottom:1px solid #26263a;padding-bottom:.4rem}.wrap h3{color:#aa85b1;font-size:1.05rem;margin:1rem 0 .5rem}.wrap p{margin:.8rem 0}.wrap strong{color:#aa85b1}.wrap a{color:#697b93}.wrap ol,.wrap ul{margin:.8rem 0 .8rem 1.3rem}.wrap li{margin:.4rem 0}pre{background:#14141f;border:1px solid #26263a;border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0;font-size:.85rem;color:#d8b4fe}code{background:#1a1a2e;padding:.1rem .3rem;border-radius:4px;color:#aa85b1;font-size:.9em}table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.88rem}th{background:#14141f;color:#6c67bd;text-align:left;padding:.6rem;border:1px solid #26263a}td{padding:.6rem;border:1px solid #26263a;color:#c7c2d0}img{max-width:100%;height:auto;border-radius:8px;margin:1rem 0}.rodape{text-align:center;padding:2rem;color:#6b6880;font-size:.85rem}.rodape a{color:#697b93}/* arckhe-reading-controls */html[data-theme=papel] body{background:#F6F1E7;color:#2A2620}html[data-theme=sepia] body{background:#ECE0C9;color:#43331F}html[data-theme=escuro] body{background:#0E0D14;color:#ECE6D9}html[data-font=sans]{--serif:var(--sans)}html[data-font=hyperlegible]{--serif:"Atkinson Hyperlegible",system-ui,sans-serif;--sans:"Atkinson Hyperlegible",system-ui,sans-serif}html[data-fontscale="112"]{zoom:1.12}html[data-fontscale="125"]{zoom:1.25}html[data-fontscale="90"]{zoom:.9}html[data-font=serif] body{font-family:var(--serif,Georgia,"Times New Roman",serif)}html[data-font=sans] body{font-family:var(--sans,system-ui,Segoe UI,Roboto,sans-serif)}html[data-line-width="62"],html[data-line-width=estreito] main,html[data-line-width="62"] .wrap,html[data-line-width="62"] .container,html[data-line-width="62"] .content{max-width:54ch;margin-left:auto;margin-right:auto}html[data-line-width="70"],html[data-line-width=largo] main,html[data-line-width="70"] .wrap,html[data-line-width="70"] .container,html[data-line-width="70"] .content{max-width:78ch;margin-left:auto;margin-right:auto}.rc-panel{position:fixed;left:14px;bottom:14px;z-index:9998;display:flex;flex-wrap:wrap;gap:4px;max-width:min(560px,calc(100vw - 28px));padding:6px;border-radius:12px;background:color-mix(in srgb,var(--bg,#0E0D14) 85%,transparent);border:1px solid var(--line,#2A2637);backdrop-filter:blur(8px)}.rc-group{display:flex;overflow:hidden;border:1px solid var(--line,#2A2637);border-radius:8px}.rc-btn{background:transparent;border:0;border-right:1px solid var(--line,#2A2637);color:var(--muted,#948DA6);font:600 11px/1 var(--mono,ui-monospace,monospace);letter-spacing:.04em;padding:6px 9px;cursor:pointer}.rc-group .rc-btn:last-child{border-right:0}.rc-btn:hover{color:var(--ink,#ECE6D9);background:rgba(128,128,128,.14)}.rc-btn.is-active,.rc-btn[aria-pressed=true]{background:var(--accent,#6C67BD);color:var(--accent-ink,#FFFFFF)}@media(max-width:640px){.rc-panel{left:8px;right:8px;max-width:none}}</style> </head> <body> <div class="hero"><h1>arckhe-dublagem-compasso</h1><p>Dubla um vídeo de personagem falando (gerado no Kling, Veo, Seedance…) com uma voz clonada local (chatterbox), alinhando cada pedaço da fala nas batidas da boca — o &quot;compasso&quot; — em vez de só colar uma narração por cima.</p></div> <div class="nav"><a href="https://linnoff88-dev.github.io/arckhe-dublagem-compasso/">Início</a><a href="https://linnoff88-dev.github.io/arckhe-dublagem-compasso/guia/">Guia</a></div> <div class="wrap"> <p><a href="capa/capa.png">![arckhe-dublagem-compasso — ARCKHÉ AI</a>](https://linnoff88-dev.github.io/arckhe-dublagem-compasso/)</p> <h1>dublagem-compasso</h1> <p>Dubla um vídeo de <strong>personagem falando</strong> (gerado no Kling, Veo, Seedance…) com uma <strong>voz clonada local</strong> (chatterbox), alinhando cada pedaço da fala nas <strong>batidas da boca</strong> — o "compasso" — em vez de só colar uma narração por cima.</p> <h2>O problema que resolve</h2> <p>Geradores de vídeo com IA falam idiomas não-ingleses com pronúncia ruim (PT-BR sai com sotaque e palavras trocadas), e <strong>não aceitam áudio de entrada</strong> — não dá pra mandar sua voz. Trocar o áudio por uma narração TTS comum quebra o sincronismo: boca abrindo sem som, fala atravessando pausas.</p> <h2>O método (validado em produção, 2026-07)</h2> <p>1. <strong>O áudio original é a régua de tempo.</strong> Gere o vídeo com o prompt inteiro no idioma alvo + a fala entre aspas + áudio nativo ligado — mesmo ruim, ele faz a boca articular as frases certas nos tempos certos.</p> <p>2. <strong>Transcrição com timestamps de palavra</strong> (faster-whisper) → blocos de fala separados por silêncio = o compasso da boca.</p> <p>3. <strong>Alinhamento do texto correto aos blocos</strong> (difflib — mesma língua e mesma fala garantem alta correspondência).</p> <p>4. <strong>TTS multi-tomada por bloco</strong> (chatterbox + voz clonada): gera N tomadas e escolhe a que cabe <strong>natural</strong> na janela (ajuste fino ≤ ±20%; não coube = outra tomada, nunca esticão).</p> <p>5. <strong>Montagem nos offsets exatos</strong> + troca do áudio (vídeo intacto, <code>-c:v copy</code>).</p> <p>6. <strong>Verificação automática</strong>: energia de fala presente do início ao fim de cada janela — *boca aberta sem som* é o defeito nº 1 e o script falha alto se detectar.</p> <h2>Uso</h2> <pre>
 conda run -n chatterbox python3 dublar.py \
   --video clip.mp4 \
   --texto &quot;Não adianta ficar só assistindo. Você precisa praticar.&quot; \
   --ref ~/vozes/minha-voz.wav \
   --out clip-dublado.mp4 \
   --cauda 2          # opcional: congela o último frame por 2s (evita final duro)
-</pre>
-<p>Opções úteis:</p>
-<ul>
-<li><code>--takes 6</code> — tomadas por bloco (mais tomadas = melhor encaixe, mais GPU)</li>
-<li><code>--gap 0.30</code> — silêncio (s) que separa blocos de fala</li>
-<li><code>--lang pt</code> — idioma da transcrição e do TTS</li>
-<li><code>--texto-file roteiro.txt</code> — texto vindo de arquivo</li>
-</ul>
-<h2>Dicas de calibragem</h2>
-<ul>
-<li>Se um bloco da boca é <strong>lento</strong> demais pro texto (fala pausada no original), escreva o texto com <strong>reticências</strong> ("ler... testar... errar...") — o TTS reproduz o ritmo pausado.</li>
-<li>A referência de voz: WAV 24kHz mono, ~10s de fala limpa (o chatterbox usa só os primeiros 10s).</li>
-<li>Close extremo de boca exige lip-sync por fonema (ex.: HeyGen); este método alinha por batida de frase/pedaço — excelente pra plano médio, aceitável em close.</li>
-</ul>
-<h2>Requisitos</h2>
-<ul>
-<li>env conda <code>chatterbox</code> com <code>chatterbox-tts</code> e <code>faster-whisper</code></li>
-<li><code>ffmpeg</code> no PATH</li>
-<li>GPU ajuda (TTS); a transcrição roda em CPU</li>
-</ul>
-<h2>Origem</h2>
-<p>Método desenvolvido e validado no projeto <a href="https://github.com/linnoff88-dev/klingaimcp">klingaimcp</a> (avatar falante do Kling dublado em PT-BR com voz clonada).</p>
-</div>
-<div class="rodape">ARCKHÉ AI · <a href="https://github.com/linnoff88-dev/arckhe-dublagem-compasso">arckhe-dublagem-compasso</a></div>
-</body>
-</html>
+</pre> <p>Opções úteis:</p> <ul> <li><code>--takes 6</code> — tomadas por bloco (mais tomadas = melhor encaixe, mais GPU)</li> <li><code>--gap 0.30</code> — silêncio (s) que separa blocos de fala</li> <li><code>--lang pt</code> — idioma da transcrição e do TTS</li> <li><code>--texto-file roteiro.txt</code> — texto vindo de arquivo</li> </ul> <h2>Dicas de calibragem</h2> <ul> <li>Se um bloco da boca é <strong>lento</strong> demais pro texto (fala pausada no original), escreva o texto com <strong>reticências</strong> ("ler... testar... errar...") — o TTS reproduz o ritmo pausado.</li> <li>A referência de voz: WAV 24kHz mono, ~10s de fala limpa (o chatterbox usa só os primeiros 10s).</li> <li>Close extremo de boca exige lip-sync por fonema (ex.: HeyGen); este método alinha por batida de frase/pedaço — excelente pra plano médio, aceitável em close.</li> </ul> <h2>Requisitos</h2> <ul> <li>env conda <code>chatterbox</code> com <code>chatterbox-tts</code> e <code>faster-whisper</code></li> <li><code>ffmpeg</code> no PATH</li> <li>GPU ajuda (TTS); a transcrição roda em CPU</li> </ul> <h2>Origem</h2> <p>Método desenvolvido e validado no projeto <a href="https://github.com/linnoff88-dev/arckhe-klingaimcp">klingaimcp</a> (avatar falante do Kling dublado em PT-BR com voz clonada).</p> </div> <div class="rodape">ARCKHÉ AI · <a href="https://github.com/linnoff88-dev/arckhe-dublagem-compasso">arckhe-dublagem-compasso</a></div> <script> (function () {
+  try {
+    var DEF = { theme: 'papel', font: 'serif', fontScale: 100, lineWidth: 66 };
+    var p = {};
+    try { var raw = localStorage.getItem('arckhe.prefs');
+      if (raw) { var j = JSON.parse(raw); if (j && typeof j === 'object') p = j; } } catch (e) {}
+    var html = document.documentElement;
+    function set(k, v) { p[k] = v; try { localStorage.setItem('arckhe.prefs', JSON.stringify(p)); } catch (e) {} apply(); }
+    function apply() {
+      var t = p.theme || DEF.theme; if (t === 'dark') t = 'escuro';
+      var f = p.font || DEF.font; var s = p.fontScale || DEF.fontScale; var w = p.lineWidth || DEF.lineWidth;
+      html.setAttribute('data-theme', t);
+      try { html.style.colorScheme = (t === 'escuro') ? 'dark' : 'light'; } catch (e) {}
+      html.setAttribute('data-font', f);
+      html.setAttribute('data-fontscale', String(s));
+      html.setAttribute('data-line-width', String(w));
+      var sel = '[data-arckhe-set-theme],[data-arckhe-set-font],[data-arckhe-set-fontscale],[data-arckhe-set-linewidth]';
+      document.querySelectorAll(sel).forEach(function (b) {
+        var key, val;
+        if (b.hasAttribute('data-arckhe-set-theme')) { key = 'theme'; val = b.getAttribute('data-arckhe-set-theme'); }
+        else if (b.hasAttribute('data-arckhe-set-font')) { key = 'font'; val = b.getAttribute('data-arckhe-set-font'); }
+        else if (b.hasAttribute('data-arckhe-set-fontscale')) { key = 'fontScale'; val = b.getAttribute('data-arckhe-set-fontscale'); }
+        else { key = 'lineWidth'; val = b.getAttribute('data-arckhe-set-linewidth'); }
+        var cur = p[key] != null ? String(p[key]) : String(DEF[key]);
+        if (key === 'theme' && cur === 'dark') cur = 'escuro';
+        var on = cur === String(val);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.classList.toggle('is-active', on);
+      });
+    }
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-arckhe-set-theme],[data-arckhe-set-font],[data-arckhe-set-fontscale],[data-arckhe-set-linewidth]');
+      if (!b) return;
+      if (b.hasAttribute('data-arckhe-set-theme')) set('theme', b.getAttribute('data-arckhe-set-theme'));
+      else if (b.hasAttribute('data-arckhe-set-font')) set('font', b.getAttribute('data-arckhe-set-font'));
+      else if (b.hasAttribute('data-arckhe-set-fontscale')) set('fontScale', +b.getAttribute('data-arckhe-set-fontscale'));
+      else set('lineWidth', +b.getAttribute('data-arckhe-set-linewidth'));
+    });
+    apply();
+  } catch (err) {}
+})(); </script>
+</body> </html> 
