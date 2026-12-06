@@ -1,4 +1,4 @@
-[![arckhe-dublagem-compasso — ARCKHÉ AI](capa/capa.png)](https://linnoff88-dev.github.io/arckhe-dublagem-compasso/)
+[![arckhe-dublagem-compasso — ARCKHÉ AI](capa/capa.png)](https://linnoff88-dev.github.io/arckhe-dublagem-compasso/guia/)
 
 # dublagem-compasso
 
